@@ -212,8 +212,7 @@ a:focus-visible { outline: 3px solid rgba(56, 189, 248, 0.48); outline-offset: 3
   width: 100%; background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-sm);
   padding: 11px 14px; color: var(--text); font-family: inherit; font-size: 0.95rem; outline: none; transition: 0.2s ease;
 }
-input[type="number"] { direction: ltr; text-align: right; }
-.course-inputs input[type="number"] { direction: ltr; text-align: left; }
+input[type="number"] { direction: ltr; text-align: left; }
 .input:focus { border-color: var(--cyan-bright); box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16); }
 .input.invalid { border-color: var(--danger); }
 
