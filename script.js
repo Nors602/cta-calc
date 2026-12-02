@@ -1,6 +1,7 @@
 const STORAGE_KEY = 'cta_university_calculator_v1';
 const LANGUAGE_STORAGE_KEY = 'cta_calculator_language';
 const THEME_STORAGE_KEY = 'cta_calculator_theme';
+const MAX_CREDIT_HOURS = 300;
 
 const EN_TRANSLATIONS = {
   'CRΛZY TECH ΛCΛDEMY | حاسبة العلامات والمعدل': 'CRΛZY TECH ΛCΛDEMY | Grade & GPA Calculator',
@@ -104,10 +105,10 @@ const EN_TRANSLATIONS = {
   'يجب أن تتراوح علامتا المشروع والامتحان بين 0 و100.': 'Project and exam scores must be between 0 and 100.',
   'يجب أن يتراوح عدد ساعات المادة بين 3 و6 ساعات (عدد صحيح).': 'Course hours must be a whole number between 3 and 6.',
   'يجب أن تتراوح العلامة النهائية بين 0 و100.': 'The final score must be between 0 and 100.',
-  'يجب أن يتراوح عدد الساعات السابقة بين 0 و180.': 'Previous credit hours must be between 0 and 180.',
+  'يجب أن يتراوح عدد الساعات السابقة بين 0 و300.': 'Previous credit hours must be between 0 and 300.',
   'يجب أن يتراوح المعدل السابق بين 0 و4.': 'The previous GPA must be between 0 and 4.',
-  'يجب ألا يتجاوز مجموع ساعات الفصل 180 ساعة.': 'Semester credit hours cannot exceed 180.',
-  'يجب ألا يتجاوز مجموع الساعات السابقة والفصلية 180 ساعة.': 'Previous and current semester credit hours cannot exceed 180.',
+  'يجب ألا يتجاوز مجموع ساعات الفصل 300 ساعة.': 'Semester credit hours cannot exceed 300.',
+  'يجب ألا يتجاوز مجموع الساعات السابقة والفصلية 300 ساعة.': 'Previous and current semester credit hours cannot exceed 300.',
   'ملخص المعدل والعلامات': 'GPA and Grades Summary',
   'البيانات غير مكتملة': 'Incomplete data',
   'ساعات الفصل': 'Semester hours',
@@ -322,7 +323,7 @@ function isValidMark(val) {
 function isValidHours(val) {
   if (val === null || val === undefined || val === '') return false;
   const num = Number(val);
-  return Number.isInteger(num) && num >= 0 && num <= 180;
+  return Number.isInteger(num) && num >= 0 && num <= MAX_CREDIT_HOURS;
 }
 
 function isValidCourseHours(val) {
@@ -651,7 +652,7 @@ function computeSemesterResults() {
     }
   }
 
-  const semesterHoursExceeded = totalHours > 180;
+  const semesterHoursExceeded = totalHours > MAX_CREDIT_HOURS;
   const termGpa = totalHours > 0 && !semesterHoursExceeded
     ? weightedGpaSum / totalHours
     : null;
@@ -667,20 +668,20 @@ function computeSemesterResults() {
   let totalCumulativeHours = prevHoursValid ? prevH + totalHours : null;
 
   if (!prevHoursValid) {
-    validationErrors.push('يجب أن يتراوح عدد الساعات السابقة بين 0 و180.');
+    validationErrors.push('يجب أن يتراوح عدد الساعات السابقة بين 0 و300.');
   }
   if (!prevGpaValid) {
     validationErrors.push('يجب أن يتراوح المعدل السابق بين 0 و4.');
   }
   if (semesterHoursExceeded) {
-    validationErrors.push('يجب ألا يتجاوز مجموع ساعات الفصل 180 ساعة.');
+    validationErrors.push('يجب ألا يتجاوز مجموع ساعات الفصل 300 ساعة.');
   }
 
   const cumulativeHoursExceeded =
-    prevHoursValid && totalCumulativeHours > 180;
+    prevHoursValid && totalCumulativeHours > MAX_CREDIT_HOURS;
   if (cumulativeHoursExceeded) {
     if (!semesterHoursExceeded) {
-      validationErrors.push('يجب ألا يتجاوز مجموع الساعات السابقة والفصلية 180 ساعة.');
+      validationErrors.push('يجب ألا يتجاوز مجموع الساعات السابقة والفصلية 300 ساعة.');
     }
     totalCumulativeHours = null;
   }
