@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CRΛZY TECH ΛCΛDEMY | حاسبة العلامات والمعدل</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="bg-grid"></div>
+  <div class="bg-glow glow-purple"></div>
+  <div class="bg-glow glow-cyan"></div>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-badge">CTA</div>
+        <div class="brand-text">
+          <span class="brand-name">CRΛZY TECH ΛCΛDEMY</span>
+          <span class="brand-sub">نظام العلامات والمعدلات الجامعية</span>
+        </div>
+      </div>
+
+      <div class="global-weight-bar">
+        <span class="weight-label">توزيع العلامة الافتراضي:</span>
+        <div class="segmented" id="globalWeightToggle">
+          <button type="button" class="seg-btn active" data-weight="30">مشروع 30% / امتحان 70%</button>
+          <button type="button" class="seg-btn" data-weight="25">مشروع 25% / امتحان 75%</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <section class="hero">
+      <h1>حاسبة العلامات والمعدلات</h1>
+      <p>
+        احسب علامة الامتحان المطلوبة، تحقق من نجاح المادة مع قاعدة علامتي المساعدة، واحسب معدلك الفصلي والتراكمي بدقة.
+      </p>
+    </section>
+
+    <nav class="tabs" role="tablist">
+      <button type="button" class="tab-btn active" data-tab="tab-needed">
+        <span class="tab-num">01</span>
+        <span>العلامة المطلوبة للامتحان</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="tab-pass">
+        <span class="tab-num">02</span>
+        <span>استعلام عن نجاح مادة</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="tab-gpa">
+        <span class="tab-num">03</span>
+        <span>حاسبة المعدل الفصلي والتراكمي</span>
+      </button>
+    </nav>
+
+    <section id="tab-needed" class="panel active">
+      <div class="panel-header">
+        <h2>استعلام عن العلامة المطلوبة للامتحان</h2>
+        <p>أدخل علامة المشروع (من 100) واختر وزن المشروع ليظهر لك الحد المطلوب في الامتحان للوصول إلى 60.</p>
+      </div>
+
+      <div class="form-grid two-col">
+        <div class="field">
+          <label for="neededWeight">توزيع الدرجات</label>
+          <select id="neededWeight" class="input">
+            <option value="30">مشروع 30% — امتحان 70%</option>
+            <option value="25">مشروع 25% — امتحان 75%</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="neededProject">علامة المشروع (من 100)</label>
+          <input type="number" id="neededProject" class="input" placeholder="مثال: 90" min="0" max="100" step="any" inputmode="decimal" />
+        </div>
+      </div>
+
+      <div id="neededResult" class="result-box empty">
+        أدخل علامة المشروع لعرض النتيجة المطلوبة في الامتحان.
+      </div>
+    </section>
+
+    <section id="tab-pass" class="panel">
+      <div class="panel-header">
+        <h2>استعلام عن نجاح مادة</h2>
+        <p>أدخل علامة المشروع وعلامة الامتحان (كل منهما من 100) لحساب العلامة النهائية والتقدير وحالة النجاح.</p>
+      </div>
+
+      <div class="form-grid three-col">
+        <div class="field">
+          <label for="passWeight">توزيع الدرجات</label>
+          <select id="passWeight" class="input">
+            <option value="30">مشروع 30% — امتحان 70%</option>
+            <option value="25">مشروع 25% — امتحان 75%</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="passProject">علامة المشروع (من 100)</label>
+          <input type="number" id="passProject" class="input" placeholder="مثال: 90" min="0" max="100" step="any" inputmode="decimal" />
+        </div>
+
+        <div class="field">
+          <label for="passExam">علامة الامتحان (من 100)</label>
+          <input type="number" id="passExam" class="input" placeholder="مثال: 48" min="0" max="100" step="any" inputmode="decimal" />
+        </div>
+      </div>
+
+      <div id="passResult" class="result-box empty">
+        أدخل علامتي المشروع والامتحان لعرض النتيجة والتقدير.
+      </div>
+    </section>
+
+    <section id="tab-gpa" class="panel">
+      <div class="panel-header flex-between">
+        <div>
+          <h2>حاسبة المعدل الفصلي والتراكمي</h2>
+          <p>أضف مواد الفصل واختر لكل مادة طريقة الإدخال ووزن المشروع، وتُطبق علامتا المساعدة تلقائياً على مادة واحدة مؤهلة في الفصل.</p>
+        </div>
+        <div class="actions-row">
+          <button type="button" id="addCourseBtn" class="btn btn-primary">+ إضافة مادة</button>
+          <button type="button" id="resetAllBtn" class="btn btn-ghost">تصفير الكل</button>
+        </div>
+      </div>
+
+      <div id="coursesList" class="courses-list"></div>
+
+      <div class="prev-gpa-card">
+        <h3>المعدل والساعات السابقة (لحساب المعدل التراكمي)</h3>
+        <div class="form-grid two-col">
+          <div class="field">
+            <label for="prevHours">عدد الساعات السابقة المكتسبة</label>
+            <input type="number" id="prevHours" class="input" placeholder="مثال: 60" min="0" step="1" inputmode="numeric" />
+          </div>
+          <div class="field">
+            <label for="prevGpa">المعدل التراكمي السابق (من 100)</label>
+            <input type="number" id="prevGpa" class="input" placeholder="مثال: 78.5" min="0" max="100" step="any" inputmode="decimal" />
+          </div>
+        </div>
+      </div>
+
+      <div id="gpaSummary" class="gpa-summary"></div>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
