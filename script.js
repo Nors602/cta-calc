@@ -99,21 +99,21 @@ function evaluateSplitCourse(projectVal, examVal, projectWeight) {
   if (!minThresholdMet) {
     status = 'fail';
     if (p < 40 && e < 40) {
-      reason = 'راسب: المشروع والامتحان تحت الحد الأدنى (40).';
+      reason = 'راسب: علامتا المشروع والامتحان أقل من 40.';
     } else if (p < 40) {
-      reason = 'راسب: علامة المشروع تحت الحد الأدنى (40).';
+      reason = 'راسب: علامة المشروع أقل من 40.';
     } else {
-      reason = 'راسب: علامة الامتحان تحت الحد الأدنى (40).';
+      reason = 'راسب: علامة الامتحان أقل من 40.';
     }
   } else if (exact >= 59.5) {
     status = 'pass';
-    reason = 'ناجح! علامتك 60 أو أكثر.';
+    reason = 'ناجح. العلامة 60 فأكثر.';
   } else if (isGraceRange(exact)) {
     status = 'grace_eligible';
-    reason = 'قريب من النجاح، ومؤهل لعلامتي المساعدة ليصير معك 60 (لمادة وحدة بس بالفصل).';
+    reason = 'مؤهل لعلامتي المساعدة: تُرفع العلامة إلى 60 لمادة واحدة في الفصل.';
   } else {
     status = 'fail';
-    reason = 'راسب: علامتك النهائية أقل من 60.';
+    reason = 'راسب: العلامة النهائية أقل من 60.';
   }
 
   return {
@@ -166,14 +166,14 @@ function renderNeededCalculator() {
   if (projInput.value === '') {
     projInput.classList.remove('invalid');
     box.className = 'result-box empty';
-    box.textContent = 'أدخل علامتك لتشوف النتيجة.';
+    box.textContent = 'أدخل علامة المشروع لعرض النتيجة.';
     return;
   }
 
   if (!isValidMark(projInput.value)) {
     projInput.classList.add('invalid');
     box.className = 'result-box fail';
-    box.innerHTML = '<span class="badge fail">خطأ في الإدخال</span><div>العلامة لازم تكون بين 0 و 100.</div>';
+    box.innerHTML = '<span class="badge fail">خطأ في الإدخال</span><div>يجب أن تكون العلامة بين 0 و100.</div>';
     return;
   }
 
@@ -187,7 +187,7 @@ function renderNeededCalculator() {
     box.className = 'result-box fail';
     box.innerHTML = `
       <span class="badge fail">غير مؤهل للنجاح</span>
-      <div>علامة مشروعك (${p}) أقل من الحد الأدنى (40).</div>
+      <div>علامة المشروع (${p}) أقل من الحد الأدنى (40).</div>
       <div class="metrics-row">
         <div class="metric-card"><span>مساهمة المشروع (${weight}%)</span><strong>${projectContribution.toFixed(2)}</strong></div>
       </div>
@@ -202,7 +202,7 @@ function renderNeededCalculator() {
   const ceilExam = alreadyPassed ? 40 : Math.ceil(raw - 1e-9);
 
   const badgeClass = alreadyPassed ? 'pass' : 'info';
-  const badgeText = alreadyPassed ? 'النجاح مضمون بأقل علامة بالامتحان (40)' : 'العلامة المطلوبة للنجاح';
+  const badgeText = alreadyPassed ? 'يكفي 40 في الامتحان للنجاح' : 'العلامة المطلوبة للنجاح';
 
   box.className = `result-box ${alreadyPassed ? 'pass' : ''}`;
   box.innerHTML = `
@@ -214,7 +214,7 @@ function renderNeededCalculator() {
         <strong>${projectContribution.toFixed(2)}</strong>
       </div>
       <div class="metric-card">
-        <span>الحد الأدنى بالامتحان</span>
+        <span>الحد الأدنى في الامتحان</span>
         <strong>${minExam.toFixed(2)}</strong>
       </div>
       <div class="metric-card">
@@ -236,7 +236,7 @@ function renderPassCalculator() {
     pInput.classList.toggle('invalid', pInput.value !== '' && !isValidMark(pInput.value));
     eInput.classList.toggle('invalid', eInput.value !== '' && !isValidMark(eInput.value));
     box.className = 'result-box empty';
-    box.textContent = 'عبّي العلامتين لتشوف نتيجتك.';
+    box.textContent = 'أدخل العلامتين لعرض النتيجة.';
     return;
   }
 
@@ -247,7 +247,7 @@ function renderPassCalculator() {
 
   if (!pOk || !eOk) {
     box.className = 'result-box fail';
-    box.innerHTML = '<span class="badge fail">خطأ في الإدخال</span><div>العلامتين لازم تكونوا بين 0 و 100.</div>';
+    box.innerHTML = '<span class="badge fail">خطأ في الإدخال</span><div>يجب أن تتراوح العلامتان بين 0 و100.</div>';
     return;
   }
 
@@ -255,7 +255,7 @@ function renderPassCalculator() {
   const boxClass = res.status === 'pass' ? 'pass' : (res.status === 'grace_eligible' ? 'grace' : 'fail');
   const badgeLabel = res.status === 'pass'
     ? 'ناجح'
-    : (res.status === 'grace_eligible' ? 'مؤهل لعلامتي المساعدة' : 'راسب');
+    : (res.status === 'grace_eligible' ? 'مؤهل للمساعدة' : 'راسب');
 
   box.className = `result-box ${boxClass}`;
   box.innerHTML = `
@@ -285,7 +285,7 @@ function computeSemesterResults() {
         valid = false;
       } else if (!isValidMark(course.project) || !isValidMark(course.exam)) {
         valid = false;
-        errorMsg = 'علامة المشروع أو الامتحان خارج النطاق (0 - 100).';
+        errorMsg = 'يجب أن تتراوح علامتا المشروع والامتحان بين 0 و100.';
       } else {
         const ev = evaluateSplitCourse(course.project, course.exam, Number(course.weight));
         baseMark = ev.rounded;
@@ -297,7 +297,7 @@ function computeSemesterResults() {
         valid = false;
       } else if (!isValidMark(course.finalMark)) {
         valid = false;
-        errorMsg = 'العلامة النهائية خارج النطاق (0 - 100).';
+        errorMsg = 'يجب أن تتراوح العلامة النهائية بين 0 و100.';
       } else {
         const exactFinal = Number(course.finalMark);
         baseMark = Math.round(exactFinal);
@@ -446,21 +446,21 @@ function renderCourses() {
       `;
 
     let statusBadge = '<span class="badge info">بانتظار الإدخال</span>';
-    let summaryText = 'أدخل علاماتك لتشوف نتيجتك.';
+    let summaryText = 'أدخل العلامات لعرض النتيجة.';
 
     if (item.errorMsg) {
       statusBadge = '<span class="badge fail">خطأ</span>';
       summaryText = item.errorMsg;
     } else if (item.valid) {
       if (item.graceApplied) {
-        statusBadge = '<span class="badge grace">نجح بعلامتي المساعدة (60)</span>';
-        summaryText = `كانت ${item.baseMark} وصارت <strong>60</strong> (${item.gradeInfo.letter} | ${item.gradeInfo.gpa4.toFixed(2)})`;
+        statusBadge = '<span class="badge grace">ناجح بالمساعدة (60)</span>';
+        summaryText = `العلامة بعد المساعدة: <strong>60</strong> (${item.gradeInfo.letter} | ${item.gradeInfo.gpa4.toFixed(2)})`;
       } else if (item.finalStatus === 'pass') {
         statusBadge = '<span class="badge pass">ناجح</span>';
         summaryText = `العلامة: <strong>${item.finalMark}</strong> (${item.gradeInfo.letter} | ${item.gradeInfo.gpa4.toFixed(2)})`;
       } else if (item.eligibleForGrace && !item.graceApplied) {
-        statusBadge = '<span class="badge fail">راسب (المساعدة مستخدمة بمادة تانية)</span>';
-        summaryText = `تبقى <strong>${item.finalMark}</strong> (${item.gradeInfo.letter} | ${item.gradeInfo.gpa4.toFixed(2)})`;
+        statusBadge = '<span class="badge fail">راسب (المساعدة لمادة أخرى)</span>';
+        summaryText = `العلامة: <strong>${item.finalMark}</strong> (${item.gradeInfo.letter} | ${item.gradeInfo.gpa4.toFixed(2)})`;
       } else {
         statusBadge = '<span class="badge fail">راسب</span>';
         summaryText = `العلامة: <strong>${item.finalMark}</strong> (${item.gradeInfo.letter} | ${item.gradeInfo.gpa4.toFixed(2)})`;
@@ -469,7 +469,7 @@ function renderCourses() {
 
     const graceBtnHtml = (item.valid && item.eligibleForGrace && eligibleList.length > 1)
       ? `<button type="button" class="grace-select-btn ${item.graceApplied ? 'active' : ''}" data-grace-id="${c.id}">
-           ${item.graceApplied ? 'مطبّقة عليها ✓' : 'طبّقها هون'}
+           ${item.graceApplied ? 'مطبّقة ✓' : 'تطبيق المساعدة'}
          </button>`
       : '';
 
@@ -508,13 +508,13 @@ function renderGpaSummary({ eligibleList, chosenGraceItem, termGpa, totalHours, 
   if (eligibleList.length > 1 && chosenGraceItem) {
     bannerHtml = `
       <div class="grace-banner">
-        عندك أكثر من مادة مؤهلة لعلامتي المساعدة، وتم تطبيقها على <strong>${escapeHtml(chosenGraceItem.course.name)}</strong>. فيك تبدلها لأي مادة ثانية مؤهلة من الزر أدناه.
+        توجد مواد مؤهلة متعددة. طُبقت المساعدة على <strong>${escapeHtml(chosenGraceItem.course.name)}</strong>. يمكنك اختيار مادة أخرى أدناه.
       </div>
     `;
   } else if (eligibleList.length === 1 && chosenGraceItem) {
     bannerHtml = `
       <div class="grace-banner">
-        تم تطبيق علامتي المساعدة تلقائياً على <strong>${escapeHtml(chosenGraceItem.course.name)}</strong> لترتفع لـ 60.
+        طُبقت المساعدة تلقائيًا على <strong>${escapeHtml(chosenGraceItem.course.name)}</strong> لرفع العلامة إلى 60.
       </div>
     `;
   }
