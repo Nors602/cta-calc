@@ -445,6 +445,20 @@ function computeSemesterResults() {
 }
 
 function renderCourses() {
+  const activeElement = document.activeElement;
+  const focusSelector = [
+    '.course-name-input',
+    '.course-mode',
+    '.course-weight',
+    '.course-project',
+    '.course-exam',
+    '.course-final',
+    '.course-hours'
+  ].find(selector => activeElement.matches(selector));
+  const focusedCourseId = focusSelector ? activeElement.dataset.id : null;
+  const selectionStart = activeElement.type === 'text' ? activeElement.selectionStart : null;
+  const selectionEnd = activeElement.type === 'text' ? activeElement.selectionEnd : null;
+
   const { evaluated, eligibleList, chosenGraceItem, termGpa, totalHours, cumulativeGpa, totalCumulativeHours, validationErrors } =
     computeSemesterResults();
 
@@ -544,6 +558,17 @@ function renderCourses() {
 
   bindCourseEvents();
   renderGpaSummary({ eligibleList, chosenGraceItem, termGpa, totalHours, cumulativeGpa, totalCumulativeHours, validationErrors });
+
+  if (focusSelector && focusedCourseId) {
+    const focusedField = [...container.querySelectorAll(focusSelector)]
+      .find(field => field.dataset.id === focusedCourseId);
+    if (focusedField) {
+      focusedField.focus();
+      if (selectionStart !== null && focusedField.type === 'text') {
+        focusedField.setSelectionRange(selectionStart, selectionEnd);
+      }
+    }
+  }
 }
 
 function renderGpaSummary({ eligibleList, chosenGraceItem, termGpa, totalHours, cumulativeGpa, totalCumulativeHours, validationErrors }) {
