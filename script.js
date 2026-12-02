@@ -40,8 +40,8 @@ const EN_TRANSLATIONS = {
   'نسخ النتيجة': 'Copy results',
   'تثبيت التطبيق 📲': 'Install app 📲',
   'تثبيت التطبيق': 'Install app',
-  'مُقدّم من فريق CRAZY TECH ACADEMY الطلابي — للانضمام إلى مجتمعنا على واتساب': 'Presented by the CRAZY TECH ACADEMY student team — join our WhatsApp community',
-  'اضغط هنا': 'Join here',
+  'مُقدّم من فريق CRAZY TECH ACADEMY الطلابي': 'Presented by the CRAZY TECH ACADEMY student team',
+  'مجتمعنا على واتساب': 'Our WhatsApp community',
   'للاقتراحات أو التواصل مع المطور': 'Suggestions or contact the developer',
   'سيتم حذف جميع البيانات المحفوظة. هل تريد المتابعة؟': 'All saved calculator data will be deleted. Do you want to continue?',
   'تعذّر حذف البيانات المحفوظة. حاول مرة أخرى.': 'Could not delete the saved data. Please try again.',
@@ -314,13 +314,13 @@ function loadState() {
 }
 
 function isValidMark(val) {
-  if (val === null || val === undefined) return false;
+  if (val === null || val === undefined || val === '') return false;
   const num = Number(val);
-  return !Number.isNaN(num) && num >= 0 && num <= 100;
+  return Number.isFinite(num) && num >= 0 && num <= 100;
 }
 
 function isValidHours(val) {
-  if (val === null || val === undefined) return false;
+  if (val === null || val === undefined || val === '') return false;
   const num = Number(val);
   return Number.isInteger(num) && num >= 0 && num <= 180;
 }
@@ -332,7 +332,7 @@ function isValidCourseHours(val) {
 }
 
 function isValidGpa(val) {
-  if (val === null || val === undefined) return false;
+  if (val === null || val === undefined || val === '') return false;
   const num = Number(val);
   return Number.isFinite(num) && num >= 0 && num <= 4;
 }
@@ -513,23 +513,21 @@ function renderPassCalculator() {
   const eInput = document.getElementById('passExam');
   const box = document.getElementById('passResult');
 
-  if (pInput.value === '' && eInput.value === '') {
-    pInput.classList.toggle('invalid', pInput.value !== '' && !isValidMark(pInput.value));
-    eInput.classList.toggle('invalid', eInput.value !== '' && !isValidMark(eInput.value));
-    box.className = 'result-box empty';
-    box.textContent = 'أدخل علامتي المشروع والامتحان لحساب النتيجة.';
+  const pOk = isValidMark(pInput.value);
+  const eOk = isValidMark(eInput.value);
+  pInput.classList.toggle('invalid', pInput.value !== '' && !pOk);
+  eInput.classList.toggle('invalid', eInput.value !== '' && !eOk);
+
+  if ((!pOk && pInput.value !== '') || (!eOk && eInput.value !== '')) {
+    box.className = 'result-box fail';
+    box.innerHTML = '<span class="badge fail">خطأ في الإدخال</span><div>يجب أن تتراوح العلامتان بين 0 و100.</div>';
     applyTranslations(box);
     return;
   }
 
-  const pOk = isValidMark(pInput.value);
-  const eOk = isValidMark(eInput.value);
-  pInput.classList.toggle('invalid', !pOk);
-  eInput.classList.toggle('invalid', !eOk);
-
-  if (!pOk || !eOk) {
-    box.className = 'result-box fail';
-    box.innerHTML = '<span class="badge fail">خطأ في الإدخال</span><div>يجب أن تتراوح العلامتان بين 0 و100.</div>';
+  if (pInput.value === '' || eInput.value === '') {
+    box.className = 'result-box empty';
+    box.textContent = 'أدخل علامتي المشروع والامتحان لحساب النتيجة.';
     applyTranslations(box);
     return;
   }
@@ -568,7 +566,7 @@ function computeSemesterResults() {
     if (!hoursValid) {
       valid = false;
     } else if (course.mode === 'split') {
-      if (course.project === '' && course.exam === '') {
+      if (course.project === '' || course.exam === '') {
         valid = false;
       } else if (!isValidMark(course.project) || !isValidMark(course.exam)) {
         valid = false;
@@ -734,6 +732,7 @@ function renderCourses() {
     const c = item.course;
     const card = document.createElement('div');
     card.className = `course-card ${item.graceApplied ? 'grace-applied' : ''}`;
+    card.dataset.courseId = c.id;
 
     const isSplit = c.mode === 'split';
     const inputsHtml = isSplit
@@ -747,56 +746,27 @@ function renderCourses() {
         </div>
         <div class="field">
           <label>المشروع</label>
-          <input type="number" class="input course-project" data-id="${c.id}" value="${c.project}" min="0" max="100" step="any" inputmode="decimal" placeholder="0 - 100" onfocus="if (!this.dataset.restoringFocus) this.select()" />
+          <input type="number" class="input course-project" dir="ltr" data-id="${c.id}" value="${c.project}" min="0" max="100" step="any" inputmode="decimal" placeholder="0 - 100" onfocus="if (!this.dataset.restoringFocus) this.select()" />
         </div>
         <div class="field">
           <label>الامتحان</label>
-          <input type="number" class="input course-exam" data-id="${c.id}" value="${c.exam}" min="0" max="100" step="any" inputmode="decimal" placeholder="0 - 100" onfocus="if (!this.dataset.restoringFocus) this.select()" />
+          <input type="number" class="input course-exam" dir="ltr" data-id="${c.id}" value="${c.exam}" min="0" max="100" step="any" inputmode="decimal" placeholder="0 - 100" onfocus="if (!this.dataset.restoringFocus) this.select()" />
         </div>
         <div class="field">
           <label>الساعات</label>
-          <input type="number" class="input course-hours ${isValidCourseHours(c.hours) ? '' : 'invalid'}" data-id="${c.id}" value="${c.hours}" min="3" max="6" step="1" inputmode="numeric" onfocus="if (!this.dataset.restoringFocus) this.select()" />
+          <input type="number" class="input course-hours ${isValidCourseHours(c.hours) ? '' : 'invalid'}" dir="ltr" data-id="${c.id}" value="${c.hours}" min="3" max="6" step="1" inputmode="numeric" onfocus="if (!this.dataset.restoringFocus) this.select()" />
         </div>
       `
       : `
         <div class="field">
           <label>العلامة النهائية</label>
-          <input type="number" class="input course-final" data-id="${c.id}" value="${c.finalMark}" min="0" max="100" step="any" inputmode="decimal" placeholder="0 - 100" onfocus="if (!this.dataset.restoringFocus) this.select()" />
+          <input type="number" class="input course-final" dir="ltr" data-id="${c.id}" value="${c.finalMark}" min="0" max="100" step="any" inputmode="decimal" placeholder="0 - 100" onfocus="if (!this.dataset.restoringFocus) this.select()" />
         </div>
         <div class="field">
           <label>الساعات</label>
-          <input type="number" class="input course-hours ${isValidCourseHours(c.hours) ? '' : 'invalid'}" data-id="${c.id}" value="${c.hours}" min="3" max="6" step="1" inputmode="numeric" onfocus="if (!this.dataset.restoringFocus) this.select()" />
+          <input type="number" class="input course-hours ${isValidCourseHours(c.hours) ? '' : 'invalid'}" dir="ltr" data-id="${c.id}" value="${c.hours}" min="3" max="6" step="1" inputmode="numeric" onfocus="if (!this.dataset.restoringFocus) this.select()" />
         </div>
       `;
-
-    let statusBadge = '<span class="badge info">بانتظار الإدخال</span>';
-    let summaryText = 'أدخل العلامات لحساب النتيجة.';
-
-    if (item.errorMsg) {
-      statusBadge = '<span class="badge fail">خطأ</span>';
-      summaryText = item.errorMsg;
-    } else if (item.valid) {
-      if (item.graceApplied) {
-        statusBadge = '<span class="badge grace">ناجح بعد المساعدة</span>';
-        summaryText = `العلامة بعد المساعدة: <strong>60</strong> (${item.gradeInfo.letter} | ${item.gradeInfo.gpa4.toFixed(2)})`;
-      } else if (item.finalStatus === 'pass') {
-        statusBadge = '<span class="badge pass">ناجح</span>';
-        summaryText = `العلامة: <strong>${item.finalMark}</strong> (${item.gradeInfo.letter} | ${item.gradeInfo.gpa4.toFixed(2)})`;
-      } else if (item.eligibleForGrace && !item.graceApplied) {
-        statusBadge = '<span class="badge fail">راسب (المساعدة مطبقة على مادة أخرى)</span>';
-        summaryText = `العلامة: <strong>${item.finalMark}</strong> (${item.gradeInfo.letter} | ${item.gradeInfo.gpa4.toFixed(2)})`;
-      } else {
-        statusBadge = '<span class="badge fail">راسب</span>';
-        summaryText = `العلامة: <strong>${item.finalMark}</strong> (${item.gradeInfo.letter} | ${item.gradeInfo.gpa4.toFixed(2)})`;
-      }
-    }
-
-    const graceBtnHtml = (item.valid && item.eligibleForGrace && eligibleList.length > 1)
-      ? `<button type="button" class="grace-select-btn ${item.graceApplied ? 'active' : ''}" data-grace-id="${c.id}">
-             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"></path><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"></path></svg>
-           ${item.graceApplied ? 'المساعدة مطبّقة ✓' : 'تطبيق المساعدة'}
-         </button>`
-      : '';
 
     card.innerHTML = `
       <div class="course-top">
@@ -813,10 +783,7 @@ function renderCourses() {
         </div>
       </div>
       <div class="course-inputs">${inputsHtml}</div>
-      <div class="course-footer">
-        <div>${statusBadge} <span style="margin-inline-start:6px;">${summaryText}</span></div>
-        <div>${graceBtnHtml}</div>
-      </div>
+      <div class="course-footer">${getCourseFooterHtml(item, eligibleList)}</div>
     `;
 
     container.appendChild(card);
@@ -825,6 +792,7 @@ function renderCourses() {
   bindCourseEvents();
   renderGpaSummary({ eligibleList, chosenGraceItem, termGpa, totalHours, cumulativeGpa, totalCumulativeHours, validationErrors });
   applyTranslations();
+  bindGraceSelectionEvents(container);
 
   if (focusSelector && focusedCourseId) {
     const focusedField = [...container.querySelectorAll(focusSelector)]
@@ -838,6 +806,62 @@ function renderCourses() {
       }
     }
   }
+}
+
+function getCourseFooterHtml(item, eligibleList) {
+  let statusBadge = '<span class="badge info">بانتظار الإدخال</span>';
+  let summaryText = 'أدخل العلامات لحساب النتيجة.';
+
+  if (item.errorMsg) {
+    statusBadge = '<span class="badge fail">خطأ</span>';
+    summaryText = item.errorMsg;
+  } else if (item.valid) {
+    if (item.graceApplied) {
+      statusBadge = '<span class="badge grace">ناجح بعد المساعدة</span>';
+      summaryText = `العلامة بعد المساعدة: <strong>60</strong> (${item.gradeInfo.letter} | ${item.gradeInfo.gpa4.toFixed(2)})`;
+    } else if (item.finalStatus === 'pass') {
+      statusBadge = '<span class="badge pass">ناجح</span>';
+      summaryText = `العلامة: <strong>${item.finalMark}</strong> (${item.gradeInfo.letter} | ${item.gradeInfo.gpa4.toFixed(2)})`;
+    } else if (item.eligibleForGrace && !item.graceApplied) {
+      statusBadge = '<span class="badge fail">راسب (المساعدة مطبقة على مادة أخرى)</span>';
+      summaryText = `العلامة: <strong>${item.finalMark}</strong> (${item.gradeInfo.letter} | ${item.gradeInfo.gpa4.toFixed(2)})`;
+    } else {
+      statusBadge = '<span class="badge fail">راسب</span>';
+      summaryText = `العلامة: <strong>${item.finalMark}</strong> (${item.gradeInfo.letter} | ${item.gradeInfo.gpa4.toFixed(2)})`;
+    }
+  }
+
+  const graceBtnHtml = item.valid && item.eligibleForGrace && eligibleList.length > 1
+    ? `<button type="button" class="grace-select-btn ${item.graceApplied ? 'active' : ''}" data-grace-id="${item.course.id}">
+         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"></path><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"></path></svg>
+         ${item.graceApplied ? 'المساعدة مطبّقة ✓' : 'تطبيق المساعدة'}
+       </button>`
+    : '';
+
+  return `
+    <div>${statusBadge} <span style="margin-inline-start:6px;">${summaryText}</span></div>
+    <div>${graceBtnHtml}</div>
+  `;
+}
+
+function refreshCourseResults() {
+  const results = computeSemesterResults();
+  const container = document.getElementById('coursesList');
+
+  results.evaluated.forEach(item => {
+    const card = [...container.querySelectorAll('.course-card')]
+      .find(courseCard => courseCard.dataset.courseId === item.course.id);
+    if (!card) return;
+
+    card.classList.toggle('grace-applied', item.graceApplied);
+    card.querySelector('.course-footer').innerHTML = getCourseFooterHtml(item, results.eligibleList);
+    const hoursInput = card.querySelector('.course-hours');
+    if (hoursInput) hoursInput.classList.toggle('invalid', !isValidCourseHours(item.course.hours));
+  });
+
+  renderGpaSummary(results);
+  applyTranslations();
+  bindGraceSelectionEvents(container);
 }
 
 function renderGpaSummary({ eligibleList, chosenGraceItem, termGpa, totalHours, cumulativeGpa, totalCumulativeHours, validationErrors }) {
@@ -948,6 +972,16 @@ async function copyGpaSummary() {
   }
 }
 
+function bindGraceSelectionEvents(container) {
+  container.querySelectorAll('.grace-select-btn').forEach(el => {
+    el.addEventListener('click', e => {
+      state.preferredGraceCourseId = e.currentTarget.dataset.graceId;
+      saveState();
+      renderCourses();
+    });
+  });
+}
+
 function bindCourseEvents() {
   document.querySelectorAll('.course-name-input').forEach(el => {
     el.addEventListener('input', e => {
@@ -973,28 +1007,28 @@ function bindCourseEvents() {
   document.querySelectorAll('.course-project').forEach(el => {
     el.addEventListener('input', e => {
       const c = state.courses.find(x => x.id === e.target.dataset.id);
-      if (c) { c.project = e.target.value; saveState(); renderCourses(); }
+      if (c) { c.project = e.target.value; saveState(); refreshCourseResults(); }
     });
   });
 
   document.querySelectorAll('.course-exam').forEach(el => {
     el.addEventListener('input', e => {
       const c = state.courses.find(x => x.id === e.target.dataset.id);
-      if (c) { c.exam = e.target.value; saveState(); renderCourses(); }
+      if (c) { c.exam = e.target.value; saveState(); refreshCourseResults(); }
     });
   });
 
   document.querySelectorAll('.course-final').forEach(el => {
     el.addEventListener('input', e => {
       const c = state.courses.find(x => x.id === e.target.dataset.id);
-      if (c) { c.finalMark = e.target.value; saveState(); renderCourses(); }
+      if (c) { c.finalMark = e.target.value; saveState(); refreshCourseResults(); }
     });
   });
 
   document.querySelectorAll('.course-hours').forEach(el => {
     el.addEventListener('input', e => {
       const c = state.courses.find(x => x.id === e.target.dataset.id);
-      if (c) { c.hours = e.target.value; saveState(); renderCourses(); }
+      if (c) { c.hours = e.target.value; saveState(); refreshCourseResults(); }
     });
   });
 
@@ -1003,14 +1037,6 @@ function bindCourseEvents() {
       const id = e.currentTarget.dataset.id;
       state.courses = state.courses.filter(x => x.id !== id);
       if (state.preferredGraceCourseId === id) state.preferredGraceCourseId = null;
-      saveState();
-      renderCourses();
-    });
-  });
-
-  document.querySelectorAll('.grace-select-btn').forEach(el => {
-    el.addEventListener('click', e => {
-      state.preferredGraceCourseId = e.currentTarget.dataset.graceId;
       saveState();
       renderCourses();
     });
@@ -1130,14 +1156,14 @@ prevHoursEl.addEventListener('input', e => {
   state.prevHours = e.target.value;
   prevHoursEl.classList.toggle('invalid', prevHoursEl.value !== '' && !isValidHours(prevHoursEl.value));
   saveState();
-  renderCourses();
+  refreshCourseResults();
 });
 
 prevGpaEl.addEventListener('input', e => {
   state.prevGpa = e.target.value;
   prevGpaEl.classList.toggle('invalid', prevGpaEl.value !== '' && !isValidGpa(prevGpaEl.value));
   saveState();
-  renderCourses();
+  refreshCourseResults();
 });
 
 let deferredInstallPrompt = null;
