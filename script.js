@@ -594,6 +594,22 @@ function renderGpaSummary({ eligibleList, chosenGraceItem, termGpa, totalHours, 
   const cumText = cumulativeGpa !== null ? `${cumulativeGpa.toFixed(2)} / 4.00` : '—';
   const cumGrade = cumulativeGpa !== null ? getGradeInfoFromGpa(cumulativeGpa) : null;
   const cumulativeHoursText = totalCumulativeHours !== null ? totalCumulativeHours : '—';
+  const progressTrack = document.getElementById('gpaProgressTrack');
+  const progressFill = document.getElementById('gpaProgressFill');
+  const progressValue = document.getElementById('gpaProgressValue');
+  document.getElementById('copySummaryStatus').textContent = '';
+  const progressPercent = termGpa === null ? 0 : Math.min(100, Math.max(0, termGpa / 4 * 100));
+
+  progressFill.style.width = `${progressPercent}%`;
+  progressValue.textContent = termGpa === null ? '—' : `${progressPercent.toFixed(0)}%`;
+  progressTrack.dataset.level = termGpa === null
+    ? 'neutral'
+    : (termGpa >= 3 ? 'high' : (termGpa >= 2 ? 'medium' : 'low'));
+  progressTrack.setAttribute('aria-valuenow', progressPercent.toFixed(0));
+  progressTrack.setAttribute(
+    'aria-valuetext',
+    termGpa === null ? 'لا توجد نتيجة للمعدل الفصلي' : `${termGpa.toFixed(2)} من 4`
+  );
 
   summaryEl.innerHTML = `
     ${bannerHtml}
@@ -620,6 +636,46 @@ function renderGpaSummary({ eligibleList, chosenGraceItem, termGpa, totalHours, 
       </div>
     </div>
   `;
+}
+
+function getGpaSummaryText() {
+  const { evaluated, termGpa, totalHours, cumulativeGpa, totalCumulativeHours, validationErrors } =
+    computeSemesterResults();
+  const lines = ['ملخص المعدل والعلامات'];
+
+  evaluated.forEach((item, index) => {
+    const name = String(item.course.name || '').trim() || `مادة ${index + 1}`;
+    if (item.errorMsg) {
+      lines.push(`${name}: ${item.errorMsg}`);
+    } else if (!item.valid) {
+      lines.push(`${name}: البيانات غير مكتملة`);
+    } else {
+      const status = item.graceApplied
+        ? 'ناجح بعد تطبيق المساعدة'
+        : (item.finalStatus === 'pass' ? 'ناجح' : 'راسب');
+      lines.push(
+        `${name}: ${item.finalMark}/100، ${status}، ${item.gradeInfo.letter}، ${item.gradeInfo.gpa4.toFixed(2)}/4، ${item.hours} ساعة`
+      );
+    }
+  });
+
+  lines.push(`ساعات الفصل: ${totalHours}`);
+  lines.push(`المعدل الفصلي: ${termGpa === null ? 'غير متاح' : `${termGpa.toFixed(2)} من 4`}`);
+  lines.push(`الساعات التراكمية: ${totalCumulativeHours ?? 'غير متاحة'}`);
+  lines.push(`المعدل التراكمي: ${cumulativeGpa === null ? 'غير متاح' : `${cumulativeGpa.toFixed(2)} من 4`}`);
+  validationErrors.forEach(error => lines.push(`تنبيه: ${error}`));
+
+  return lines.join('\n');
+}
+
+async function copyGpaSummary() {
+  const status = document.getElementById('copySummaryStatus');
+  try {
+    await navigator.clipboard.writeText(getGpaSummaryText());
+    status.textContent = 'تم نسخ النتيجة.';
+  } catch {
+    status.textContent = 'تعذر نسخ النتيجة. تحقق من صلاحية الحافظة وحاول مجددًا.';
+  }
 }
 
 function bindCourseEvents() {
@@ -709,6 +765,7 @@ document.getElementById('neededProject').addEventListener('input', renderNeededC
 document.getElementById('passWeight').addEventListener('change', renderPassCalculator);
 document.getElementById('passProject').addEventListener('input', renderPassCalculator);
 document.getElementById('passExam').addEventListener('input', renderPassCalculator);
+document.getElementById('copySummaryBtn').addEventListener('click', copyGpaSummary);
 
 document.getElementById('addCourseBtn').addEventListener('click', () => {
   state.courses.push(createDefaultCourse(state.courses.length + 1, state.globalWeight));
