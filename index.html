@@ -41,14 +41,14 @@
     <section class="hero">
       <h1>حاسبة العلامات والمعدل</h1>
       <p>
-        احسب العلامة المطلوبة، وتحقق من النجاح، واعرف معدلك.
+        احسب علامة الامتحان اللازمة للنجاح، وتحقق من نتيجة المادة، واحسب معدلك.
       </p>
     </section>
 
     <nav class="tabs" role="tablist">
       <button type="button" class="tab-btn active" data-tab="tab-needed">
         <span class="tab-num">01</span>
-        <span>العلامة المطلوبة</span>
+        <span>علامة الامتحان المطلوبة</span>
       </button>
       <button type="button" class="tab-btn" data-tab="tab-pass">
         <span class="tab-num">02</span>
@@ -63,7 +63,7 @@
     <!-- الخيار 1: العلامة المطلوبة للامتحان -->
     <section id="tab-needed" class="panel active">
       <div class="panel-header">
-        <h2>العلامة المطلوبة في الامتحان</h2>
+        <h2>علامة الامتحان اللازمة للنجاح</h2>
         <p>أدخل علامة المشروع لمعرفة الحد الأدنى المطلوب في الامتحان.</p>
       </div>
 
@@ -92,15 +92,15 @@
       </div>
 
       <div id="neededResult" class="result-box empty">
-        أدخل علامة المشروع لعرض النتيجة.
+        أدخل علامة المشروع لحساب النتيجة.
       </div>
     </section>
 
     <!-- الخيار 2: استعلام عن نجاح مادة -->
     <section id="tab-pass" class="panel">
       <div class="panel-header">
-        <h2>التحقق من النجاح</h2>
-        <p>أدخل علامتي المشروع والامتحان لعرض النتيجة والتقدير.</p>
+        <h2>نتيجة المادة</h2>
+        <p>أدخل علامتي المشروع والامتحان لمعرفة النتيجة والتقدير.</p>
       </div>
 
       <div class="form-grid three-col">
@@ -142,7 +142,7 @@
       </div>
 
       <div id="passResult" class="result-box empty">
-        أدخل العلامتين لعرض النتيجة.
+        أدخل علامتي المشروع والامتحان لحساب النتيجة.
       </div>
     </section>
 
@@ -151,18 +151,18 @@
       <div class="panel-header flex-between">
         <div>
           <h2>المعدل الفصلي والتراكمي</h2>
-          <p>أضف المواد لحساب المعدل، مع تطبيق علامة المساعدة تلقائيًا عند الاستحقاق.</p>
+          <p>أضف مواد الفصل لحساب المعدل، مع تطبيق المساعدة تلقائيًا على مادة مؤهلة.</p>
         </div>
         <div class="actions-row">
           <button type="button" id="addCourseBtn" class="btn btn-primary">+ إضافة مادة</button>
-          <button type="button" id="resetAllBtn" class="btn btn-ghost">إعادة التعيين</button>
+          <button type="button" id="resetAllBtn" class="btn btn-ghost">مسح البيانات</button>
         </div>
       </div>
 
       <div id="coursesList" class="courses-list"></div>
 
       <div class="prev-gpa-card">
-        <h3>المعدل والساعات السابقة</h3>
+        <h3>المعدل التراكمي والساعات السابقة</h3>
         <div class="form-grid two-col">
           <div class="field">
             <label for="prevHours">الساعات السابقة</label>
