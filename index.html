@@ -4,11 +4,17 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CRΛZY TECH ΛCΛDEMY | حاسبة العلامات والمعدل</title>
-  <link rel="icon" type="image/png" href="favicon.png" />
+  <meta name="theme-color" content="#070812" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="حاسبة CTA" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./logo-icon-256.png" />
+  <link rel="icon" type="image/png" href="./favicon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
   <div class="bg-grid"></div>
@@ -19,7 +25,7 @@
     <div class="container topbar-inner">
       <div class="brand">
         <div class="brand-badge">
-          <img src="logo-icon-256.png" alt="CRAZY TECH ACADEMY" />
+          <img src="./logo-icon-256.png" alt="CRAZY TECH ACADEMY" />
         </div>
         <div class="brand-text">
           <span class="brand-name">CRΛZY TECH ΛCΛDEMY</span>
@@ -27,11 +33,27 @@
         </div>
       </div>
 
-      <div class="global-weight-bar">
-        <span class="weight-label">توزيع العلامة:</span>
-        <div class="segmented" id="globalWeightToggle">
-          <button type="button" class="seg-btn active" data-weight="30">مشروع 30% / امتحان 70%</button>
-          <button type="button" class="seg-btn" data-weight="25">مشروع 25% / امتحان 75%</button>
+      <div class="topbar-tools">
+        <div class="global-weight-bar">
+          <span class="weight-label">توزيع العلامة:</span>
+          <div class="segmented" id="globalWeightToggle">
+            <button type="button" class="seg-btn active" data-weight="30">مشروع 30% / امتحان 70%</button>
+            <button type="button" class="seg-btn" data-weight="25">مشروع 25% / امتحان 75%</button>
+          </div>
+        </div>
+        <div class="utility-controls">
+          <button type="button" id="installAppBtn" class="btn btn-install" aria-label="تثبيت التطبيق" hidden>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4"></path><path d="M5 17v3h14v-3"></path></svg>
+            <span>تثبيت التطبيق 📲</span>
+          </button>
+          <button type="button" id="languageToggleBtn" class="utility-btn" aria-label="التبديل إلى الإنجليزية" title="التبديل إلى الإنجليزية">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"></path></svg>
+            <span id="languageToggleLabel">EN</span>
+          </button>
+          <button type="button" id="themeToggleBtn" class="utility-btn" aria-label="تفعيل الوضع النهاري" title="تفعيل الوضع النهاري">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path></svg>
+            <span id="themeToggleLabel">الوضع النهاري</span>
+          </button>
         </div>
       </div>
     </div>
@@ -87,6 +109,7 @@
             max="100"
             step="any"
             inputmode="decimal"
+            onfocus="if (!this.dataset.restoringFocus) this.select()"
           />
         </div>
       </div>
@@ -123,6 +146,7 @@
             max="100"
             step="any"
             inputmode="decimal"
+            onfocus="if (!this.dataset.restoringFocus) this.select()"
           />
         </div>
 
@@ -137,6 +161,7 @@
             max="100"
             step="any"
             inputmode="decimal"
+            onfocus="if (!this.dataset.restoringFocus) this.select()"
           />
         </div>
       </div>
@@ -156,8 +181,14 @@
               <p>أضف مواد الفصل لحساب المعدل، مع تطبيق المساعدة تلقائيًا على مادة مؤهلة.</p>
             </div>
             <div class="actions-row">
-              <button type="button" id="addCourseBtn" class="btn btn-primary">+ إضافة مادة</button>
-              <button type="button" id="resetAllBtn" class="btn btn-ghost">مسح البيانات</button>
+              <button type="button" id="addCourseBtn" class="btn btn-primary">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+                <span>إضافة مادة</span>
+              </button>
+              <button type="button" id="resetAllBtn" class="btn btn-ghost">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.64-6.36L3 8"></path><path d="M3 3v5h5"></path></svg>
+                <span>مسح البيانات</span>
+              </button>
             </div>
           </div>
 
@@ -177,6 +208,7 @@
                   max="180"
                   step="1"
                   inputmode="numeric"
+                  onfocus="if (!this.dataset.restoringFocus) this.select()"
                 />
               </div>
               <div class="field">
@@ -190,6 +222,7 @@
                   max="4"
                   step="any"
                   inputmode="decimal"
+                  onfocus="if (!this.dataset.restoringFocus) this.select()"
                 />
               </div>
             </div>
@@ -224,7 +257,10 @@
           </div>
 
           <div class="copy-summary-wrap">
-            <button type="button" id="copySummaryBtn" class="btn btn-copy">نسخ النتيجة</button>
+            <button type="button" id="copySummaryBtn" class="btn btn-copy">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h3"></path></svg>
+              <span>نسخ النتيجة</span>
+            </button>
             <p id="copySummaryStatus" class="copy-summary-status" aria-live="polite"></p>
           </div>
         </aside>
@@ -233,9 +269,19 @@
   </main>
 
   <footer class="container site-footer">
-    DevNorus
+    <div class="footer-community">
+      <p>
+        مُقدّم من فريق CRAZY TECH ACADEMY الطلابي — للانضمام إلى مجتمعنا على واتساب
+        <a class="footer-join-link" href="https://chat.whatsapp.com/Bnyam9KlTWcCOYcXL57kws" target="_blank" rel="noopener noreferrer">اضغط هنا</a>
+      </p>
+      <a class="footer-contact-link" href="https://wa.me/963940931821?text=مرحباً%20بخصوص%20تطبيق%20حاسبة%20العلامات" target="_blank" rel="noopener noreferrer">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 20l1.2-5.3A8.4 8.4 0 1 1 21 11.5Z"></path><path d="M8.5 9.5c.6 2 2 3.4 4 4"></path></svg>
+        <span>للاقتراحات أو التواصل مع المطور</span>
+      </a>
+    </div>
+    <p class="copyright">© 2026 CRAZY TECH ACADEMY DEV NORUS</p>
   </footer>
 
-  <script src="script.js"></script>
+  <script src="./script.js"></script>
 </body>
 </html>
