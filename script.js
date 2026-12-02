@@ -84,6 +84,10 @@ function isGraceRange(exact) {
   return exact >= GRACE_MIN - GRACE_EPS && exact <= GRACE_MAX + GRACE_EPS;
 }
 
+function roundMarkUp(mark) {
+  return Math.ceil(mark - GRACE_EPS);
+}
+
 function getGradeInfo(mark) {
   const clamped = Math.max(0, Math.min(100, Number(mark)));
   for (const item of GRADE_SCALE) {
@@ -106,7 +110,7 @@ function evaluateSplitCourse(projectVal, examVal, projectWeight) {
   const ew = (100 - projectWeight) / 100;
 
   const exact = p * pw + e * ew;
-  const rounded = Math.round(exact);
+  const rounded = roundMarkUp(exact);
 
   const minThresholdMet = p >= 40 && e >= 40;
   let status = 'fail'; // 'pass' | 'grace_eligible' | 'fail'
@@ -121,7 +125,7 @@ function evaluateSplitCourse(projectVal, examVal, projectWeight) {
     } else {
       reason = 'راسب: علامة الامتحان أقل من 40.';
     }
-  } else if (exact >= 59.5) {
+  } else if (rounded >= 60) {
     status = 'pass';
     reason = 'ناجح. العلامة 60 فأكثر.';
   } else if (isGraceRange(exact)) {
@@ -211,11 +215,10 @@ function renderNeededCalculator() {
     return;
   }
 
-  // أي مجموع دقيق >= 59.5 يُجبر إلى 60 فأكثر
-  const raw = (59.5 - projectContribution) / ew;
-  const alreadyPassed = raw <= 40;
+  const raw = (59 - projectContribution) / ew;
+  const alreadyPassed = roundMarkUp(projectContribution + 40 * ew) >= 60;
   const minExam = alreadyPassed ? 40 : raw;
-  const ceilExam = alreadyPassed ? 40 : Math.ceil(raw - 1e-9);
+  const ceilExam = alreadyPassed ? 40 : Math.floor(raw + GRACE_EPS) + 1;
 
   const badgeClass = alreadyPassed ? 'pass' : 'info';
   const badgeText = alreadyPassed ? 'يكفي 40 في الامتحان للنجاح' : 'العلامة المطلوبة للنجاح';
@@ -231,7 +234,7 @@ function renderNeededCalculator() {
       </div>
       <div class="metric-card">
         <span>الحد الأدنى في الامتحان</span>
-        <strong>${minExam.toFixed(2)}</strong>
+        <strong>${alreadyPassed ? '40.00' : `أكثر من ${minExam.toFixed(2)}`}</strong>
       </div>
       <div class="metric-card">
         <span>العلامة المطلوبة (بالعدد الصحيح)</span>
@@ -319,8 +322,8 @@ function computeSemesterResults() {
         errorMsg = 'يجب أن تتراوح العلامة النهائية بين 0 و100.';
       } else {
         const exactFinal = Number(course.finalMark);
-        baseMark = Math.round(exactFinal);
-        if (exactFinal >= 59.5) {
+        baseMark = roundMarkUp(exactFinal);
+        if (baseMark >= 60) {
           baseStatus = 'pass';
         } else if (isGraceRange(exactFinal)) {
           baseStatus = 'grace_eligible';
