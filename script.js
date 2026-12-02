@@ -68,6 +68,18 @@ function isValidMark(val) {
   return !Number.isNaN(num) && num >= 0 && num <= 100;
 }
 
+function isValidHours(val) {
+  if (val === '' || val === null || val === undefined) return false;
+  const num = Number(val);
+  return Number.isInteger(num) && num >= 0 && num <= 180;
+}
+
+function isValidGpa(val) {
+  if (val === '' || val === null || val === undefined) return false;
+  const num = Number(val);
+  return Number.isFinite(num) && num >= 0 && num <= 4;
+}
+
 function isGraceRange(exact) {
   return exact >= GRACE_MIN - GRACE_EPS && exact <= GRACE_MAX + GRACE_EPS;
 }
@@ -80,6 +92,10 @@ function getGradeInfo(mark) {
     }
   }
   return GRADE_SCALE[GRADE_SCALE.length - 1];
+}
+
+function getGradeInfoFromGpa(gpa) {
+  return GRADE_SCALE.find(item => gpa >= item.gpa4) || GRADE_SCALE[GRADE_SCALE.length - 1];
 }
 
 // تقييم علامة مادة (مشروع + امتحان) مع شرط الـ 40 وعلامتي المساعدة
@@ -273,14 +289,17 @@ function renderPassCalculator() {
 // 3. حساب المواد والمعدل الفصلي والتراكمي مع علامتي المساعدة لمادة واحدة في الفصل
 function computeSemesterResults() {
   const evaluated = state.courses.map((course, idx) => {
-    const hours = Math.max(0, Number(course.hours) || 0);
+    const hours = Number(course.hours);
+    const hoursValid = isValidHours(course.hours);
     let baseMark = null;
-    let valid = true;
-    let errorMsg = '';
+    let valid = hoursValid;
+    let errorMsg = hoursValid ? '' : 'يجب أن يكون عدد ساعات المادة عددًا صحيحًا بين 0 و180.';
     let eligibleForGrace = false;
     let baseStatus = 'invalid';
 
-    if (course.mode === 'split') {
+    if (!hoursValid) {
+      valid = false;
+    } else if (course.mode === 'split') {
       if (course.project === '' || course.exam === '') {
         valid = false;
       } else if (!isValidMark(course.project) || !isValidMark(course.exam)) {
@@ -356,36 +375,58 @@ function computeSemesterResults() {
     item.gradeInfo = getGradeInfo(item.finalMark);
   }
 
-  // حساب المعدل الفصلي: مجموع (العلامة * الساعات) / مجموع الساعات
-  let weightedSum = 0;
+  // حساب المعدل الفصلي: مجموع (نقاط المعدل * الساعات) / مجموع الساعات
+  let weightedGpaSum = 0;
   let totalHours = 0;
   for (const item of evaluated) {
     if (item.valid && item.hours > 0) {
-      weightedSum += item.finalMark * item.hours;
+      weightedGpaSum += item.gradeInfo.gpa4 * item.hours;
       totalHours += item.hours;
     }
   }
 
-  const termGpa = totalHours > 0 ? weightedSum / totalHours : null;
+  const semesterHoursExceeded = totalHours > 180;
+  const termGpa = totalHours > 0 && !semesterHoursExceeded
+    ? weightedGpaSum / totalHours
+    : null;
 
-  // حساب المعدل التراكمي إذا تم إدخال الساعات والمعدل السابق
+  const prevHoursProvided = state.prevHours !== '';
+  const prevGpaProvided = state.prevGpa !== '';
   const prevH = Number(state.prevHours);
   const prevG = Number(state.prevGpa);
+  const prevHoursValid = !prevHoursProvided || isValidHours(state.prevHours);
+  const prevGpaValid = !prevGpaProvided || isValidGpa(state.prevGpa);
+  const validationErrors = [];
   let cumulativeGpa = null;
-  let totalCumulativeHours = totalHours;
+  let totalCumulativeHours = prevHoursValid ? prevH + totalHours : null;
+
+  if (!prevHoursValid) {
+    validationErrors.push('يجب أن يتراوح عدد الساعات السابقة بين 0 و180.');
+  }
+  if (!prevGpaValid) {
+    validationErrors.push('يجب أن يتراوح المعدل السابق بين 0 و4.');
+  }
+  if (semesterHoursExceeded) {
+    validationErrors.push('يجب ألا يتجاوز مجموع ساعات الفصل 180 ساعة.');
+  }
+
+  const cumulativeHoursExceeded =
+    prevHoursValid && !semesterHoursExceeded && totalCumulativeHours > 180;
+  if (cumulativeHoursExceeded) {
+    validationErrors.push('يجب ألا يتجاوز مجموع الساعات السابقة والفصلية 180 ساعة.');
+    totalCumulativeHours = null;
+  }
 
   if (
-    state.prevHours !== '' &&
-    state.prevGpa !== '' &&
-    !Number.isNaN(prevH) &&
-    !Number.isNaN(prevG) &&
-    prevH >= 0 &&
-    prevG >= 0 &&
-    prevG <= 100 &&
-    totalHours > 0
+    prevHoursProvided &&
+    prevGpaProvided &&
+    prevHoursValid &&
+    prevGpaValid &&
+    !semesterHoursExceeded &&
+    !cumulativeHoursExceeded &&
+    totalCumulativeHours > 0
   ) {
-    totalCumulativeHours = prevH + totalHours;
-    cumulativeGpa = (prevG * prevH + weightedSum) / totalCumulativeHours;
+    cumulativeGpa = (prevG * prevH + weightedGpaSum) / totalCumulativeHours;
   }
 
   return {
@@ -395,12 +436,13 @@ function computeSemesterResults() {
     totalHours,
     termGpa,
     cumulativeGpa,
-    totalCumulativeHours
+    totalCumulativeHours,
+    validationErrors
   };
 }
 
 function renderCourses() {
-  const { evaluated, eligibleList, chosenGraceItem, termGpa, totalHours, cumulativeGpa, totalCumulativeHours } =
+  const { evaluated, eligibleList, chosenGraceItem, termGpa, totalHours, cumulativeGpa, totalCumulativeHours, validationErrors } =
     computeSemesterResults();
 
   const container = document.getElementById('coursesList');
@@ -431,7 +473,7 @@ function renderCourses() {
         </div>
         <div class="field">
           <label>الساعات</label>
-          <input type="number" class="input course-hours" data-id="${c.id}" value="${c.hours}" min="1" max="20" step="1" inputmode="numeric" />
+          <input type="number" class="input course-hours ${isValidHours(c.hours) ? '' : 'invalid'}" data-id="${c.id}" value="${c.hours}" min="0" max="180" step="1" inputmode="numeric" />
         </div>
       `
       : `
@@ -441,7 +483,7 @@ function renderCourses() {
         </div>
         <div class="field">
           <label>الساعات</label>
-          <input type="number" class="input course-hours" data-id="${c.id}" value="${c.hours}" min="1" max="20" step="1" inputmode="numeric" />
+          <input type="number" class="input course-hours ${isValidHours(c.hours) ? '' : 'invalid'}" data-id="${c.id}" value="${c.hours}" min="0" max="180" step="1" inputmode="numeric" />
         </div>
       `;
 
@@ -498,10 +540,10 @@ function renderCourses() {
   });
 
   bindCourseEvents();
-  renderGpaSummary({ eligibleList, chosenGraceItem, termGpa, totalHours, cumulativeGpa, totalCumulativeHours });
+  renderGpaSummary({ eligibleList, chosenGraceItem, termGpa, totalHours, cumulativeGpa, totalCumulativeHours, validationErrors });
 }
 
-function renderGpaSummary({ eligibleList, chosenGraceItem, termGpa, totalHours, cumulativeGpa, totalCumulativeHours }) {
+function renderGpaSummary({ eligibleList, chosenGraceItem, termGpa, totalHours, cumulativeGpa, totalCumulativeHours, validationErrors }) {
   const summaryEl = document.getElementById('gpaSummary');
 
   let bannerHtml = '';
@@ -519,13 +561,15 @@ function renderGpaSummary({ eligibleList, chosenGraceItem, termGpa, totalHours, 
     `;
   }
 
-  const termText = termGpa !== null ? `${termGpa.toFixed(2)}%` : '—';
-  const termGrade = termGpa !== null ? getGradeInfo(termGpa) : null;
-  const cumText = cumulativeGpa !== null ? `${cumulativeGpa.toFixed(2)}%` : '—';
-  const cumGrade = cumulativeGpa !== null ? getGradeInfo(cumulativeGpa) : null;
+  const termText = termGpa !== null ? `${termGpa.toFixed(2)} / 4.00` : '—';
+  const termGrade = termGpa !== null ? getGradeInfoFromGpa(termGpa) : null;
+  const cumText = cumulativeGpa !== null ? `${cumulativeGpa.toFixed(2)} / 4.00` : '—';
+  const cumGrade = cumulativeGpa !== null ? getGradeInfoFromGpa(cumulativeGpa) : null;
+  const cumulativeHoursText = totalCumulativeHours !== null ? totalCumulativeHours : '—';
 
   summaryEl.innerHTML = `
     ${bannerHtml}
+    ${validationErrors.map(error => `<div class="result-box fail">${error}</div>`).join('')}
     <div class="result-box">
       <span class="badge info">ملخص المعدل</span>
       <div class="metrics-row">
@@ -534,15 +578,15 @@ function renderGpaSummary({ eligibleList, chosenGraceItem, termGpa, totalHours, 
           <strong>${totalHours}</strong>
         </div>
         <div class="metric-card">
-          <span>المعدل الفصلي</span>
+          <span>المعدل الفصلي (من 4)</span>
           <strong>${termText}${termGrade ? ` (${termGrade.letter})` : ''}</strong>
         </div>
         <div class="metric-card">
           <span>الساعات التراكمية</span>
-          <strong>${totalCumulativeHours}</strong>
+          <strong>${cumulativeHoursText}</strong>
         </div>
         <div class="metric-card">
-          <span>المعدل التراكمي</span>
+          <span>المعدل التراكمي (من 4)</span>
           <strong>${cumText}${cumGrade ? ` (${cumGrade.letter})` : ''}</strong>
         </div>
       </div>
@@ -655,6 +699,8 @@ document.getElementById('resetAllBtn').addEventListener('click', () => {
   };
   document.getElementById('prevHours').value = '';
   document.getElementById('prevGpa').value = '';
+  document.getElementById('prevHours').classList.remove('invalid');
+  document.getElementById('prevGpa').classList.remove('invalid');
   initTabsAndWeight();
   renderCourses();
 });
@@ -663,15 +709,19 @@ const prevHoursEl = document.getElementById('prevHours');
 const prevGpaEl = document.getElementById('prevGpa');
 prevHoursEl.value = state.prevHours;
 prevGpaEl.value = state.prevGpa;
+prevHoursEl.classList.toggle('invalid', prevHoursEl.value !== '' && !isValidHours(prevHoursEl.value));
+prevGpaEl.classList.toggle('invalid', prevGpaEl.value !== '' && !isValidGpa(prevGpaEl.value));
 
 prevHoursEl.addEventListener('input', e => {
   state.prevHours = e.target.value;
+  prevHoursEl.classList.toggle('invalid', prevHoursEl.value !== '' && !isValidHours(prevHoursEl.value));
   saveState();
   renderCourses();
 });
 
 prevGpaEl.addEventListener('input', e => {
   state.prevGpa = e.target.value;
+  prevGpaEl.classList.toggle('invalid', prevGpaEl.value !== '' && !isValidGpa(prevGpaEl.value));
   saveState();
   renderCourses();
 });
