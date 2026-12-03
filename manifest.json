@@ -1,0 +1,26 @@
+{
+  "name": "حاسبة العلامات الجامعية - CRAZY TECH ACADEMY",
+  "short_name": "حاسبة CTA",
+  "description": "حاسبة العلامات والمعدل الجامعي من CRAZY TECH ACADEMY",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "dir": "rtl",
+  "lang": "ar",
+  "background_color": "#070812",
+  "theme_color": "#070812",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
