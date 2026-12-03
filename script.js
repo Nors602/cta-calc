@@ -114,6 +114,8 @@ const EN_TRANSLATIONS = {
   'ملخص المعدل والعلامات': 'GPA and Grades Summary',
   'البيانات غير مكتملة': 'Incomplete data',
   'ساعات الفصل': 'Semester hours',
+  'لا تُحتسب في المعدل': 'Not counted in GPA',
+  'ساعات المواد الراسبة (غير محتسبة)': 'Failed-course hours (not counted)',
   'المعدل الفصلي (من 4)': 'Semester GPA (out of 4)',
   'المعدل الفصلي': 'Semester GPA',
   'الساعات التراكمية': 'Cumulative hours',
@@ -362,6 +364,36 @@ function getGradeInfo(mark) {
 
 function getGradeInfoFromGpa(gpa) {
   return GRADE_SCALE.find(item => gpa >= item.gpa4) || GRADE_SCALE[GRADE_SCALE.length - 1];
+}
+
+// تحويل المعدل (من 4) إلى نسبة مئوية وفق جدول التقديرات نفسه (GRADE_SCALE):
+// كل نقطة معدل تقابل الحد الأدنى لنطاقها المئوي (مثلاً 3.00 ← 80%، 3.50 ← 90%)،
+// وبين نقطتين يُستكمل خطيًا. أعلى نقطة (4.00) تقابل 100%، و0 تقابل 0%.
+function gpaToPercent(gpa) {
+  const points = GRADE_SCALE
+    .map((item, index) => ({ gpa: item.gpa4, pct: index === 0 ? 100 : item.min }))
+    .sort((a, b) => a.gpa - b.gpa);
+  if (gpa <= points[0].gpa) return points[0].pct;
+  for (let i = 1; i < points.length; i++) {
+    if (gpa <= points[i].gpa) {
+      const lo = points[i - 1];
+      const hi = points[i];
+      return lo.pct + (gpa - lo.gpa) / (hi.gpa - lo.gpa) * (hi.pct - lo.pct);
+    }
+  }
+  return points[points.length - 1].pct;
+}
+
+// تقريب المعدل إلى خانتين عشريتين (نفس القيمة المعروضة للمستخدم) حتى يتطابق الرقم
+// والتقدير والمؤشر ولا تظهر أخطاء الفاصلة العائمة (مثل 3.4999999 بدل 3.50)
+function roundGpa(value) {
+  return Number(value.toFixed(2));
+}
+
+// المادة المحتسبة هي المادة الناجحة فقط (ناجحة مباشرة أو بعد المساعدة).
+// المادة الراسبة لا تدخل في حساب المعدل ولا في الساعات التراكمية.
+function isCountedCourse(item) {
+  return item.valid && (item.finalStatus === 'pass' || item.finalStatus === 'pass_grace');
 }
 
 // تقييم علامة مادة (مشروع + امتحان) مع شرط الـ 40 وعلامتي المساعدة
@@ -671,19 +703,30 @@ function computeSemesterResults() {
     item.gradeInfo = getGradeInfo(item.finalMark);
   }
 
-  // حساب المعدل الفصلي: مجموع (نقاط المعدل * الساعات) / مجموع الساعات
+  // حساب المعدل الفصلي: مجموع (نقاط المعدل * الساعات) / مجموع ساعات المواد الناجحة فقط.
+  // - totalHours: ساعات الفصل المسجلة (كل المواد الصالحة) وتُستخدم للتحقق من حد 36 ساعة.
+  // - earnedHours: ساعات المواد الناجحة فقط، وهي التي تدخل في المعدل والساعات التراكمية.
+  // - failedHours / failedCount: المواد الراسبة، وهي مستبعدة من المعدل والساعات التراكمية.
   let weightedGpaSum = 0;
   let totalHours = 0;
+  let earnedHours = 0;
+  let failedHours = 0;
+  let failedCount = 0;
   for (const item of evaluated) {
-    if (item.valid && item.hours > 0) {
+    if (!item.valid || !(item.hours > 0)) continue;
+    totalHours += item.hours;
+    if (isCountedCourse(item)) {
       weightedGpaSum += item.gradeInfo.gpa4 * item.hours;
-      totalHours += item.hours;
+      earnedHours += item.hours;
+    } else {
+      failedHours += item.hours;
+      failedCount += 1;
     }
   }
 
   const semesterHoursExceeded = totalHours > MAX_SEMESTER_HOURS;
-  const termGpa = totalHours > 0 && !semesterHoursExceeded
-    ? weightedGpaSum / totalHours
+  const termGpa = earnedHours > 0 && !semesterHoursExceeded
+    ? roundGpa(weightedGpaSum / earnedHours)
     : null;
 
   const prevHoursProvided = state.prevHours !== '';
@@ -694,7 +737,8 @@ function computeSemesterResults() {
   const prevGpaValid = !prevGpaProvided || isValidGpa(state.prevGpa);
   const validationErrors = [];
   let cumulativeGpa = null;
-  let totalCumulativeHours = prevHoursValid ? prevH + totalHours : null;
+  // الساعات التراكمية = الساعات السابقة + ساعات المواد الناجحة فقط
+  let totalCumulativeHours = prevHoursValid ? prevH + earnedHours : null;
 
   if (!prevHoursValid) {
     validationErrors.push('يجب أن يتراوح عدد الساعات السابقة بين 0 و300.');
@@ -722,7 +766,7 @@ function computeSemesterResults() {
     !cumulativeHoursExceeded &&
     totalCumulativeHours > 0
   ) {
-    cumulativeGpa = (prevG * prevH + weightedGpaSum) / totalCumulativeHours;
+    cumulativeGpa = roundGpa((prevG * prevH + weightedGpaSum) / totalCumulativeHours);
   }
 
   return {
@@ -732,6 +776,9 @@ function computeSemesterResults() {
     hasOverflow,
     remainingGrace,
     totalHours,
+    earnedHours,
+    failedHours,
+    failedCount,
     termGpa,
     cumulativeGpa,
     totalCumulativeHours,
@@ -754,8 +801,8 @@ function renderCourses() {
   const selectionStart = activeElement.type === 'text' ? activeElement.selectionStart : null;
   const selectionEnd = activeElement.type === 'text' ? activeElement.selectionEnd : null;
 
-  const { evaluated, chosenGraceItems, hasOverflow, remainingGrace, termGpa, totalHours, cumulativeGpa, totalCumulativeHours, validationErrors } =
-    computeSemesterResults();
+  const results = computeSemesterResults();
+  const { evaluated, hasOverflow } = results;
 
   const container = document.getElementById('coursesList');
   container.innerHTML = '';
@@ -822,7 +869,7 @@ function renderCourses() {
   });
 
   bindCourseEvents();
-  renderGpaSummary({ chosenGraceItems, hasOverflow, remainingGrace, termGpa, totalHours, cumulativeGpa, totalCumulativeHours, validationErrors });
+  renderGpaSummary(results);
   applyTranslations();
   bindGraceSelectionEvents(container);
 
@@ -856,10 +903,10 @@ function getCourseFooterHtml(item, hasOverflow) {
       summaryText = `العلامة: <strong>${item.finalMark}</strong> (${item.gradeInfo.letter} | ${item.gradeInfo.gpa4.toFixed(2)})`;
     } else if (item.eligibleForGrace && !item.graceApplied) {
       statusBadge = '<span class="badge fail">راسب (استُنفد رصيد المساعدة)</span>';
-      summaryText = `العلامة: <strong>${item.finalMark}</strong> (${item.gradeInfo.letter} | ${item.gradeInfo.gpa4.toFixed(2)})`;
+      summaryText = `العلامة: <strong>${item.finalMark}</strong> (${item.gradeInfo.letter}) — لا تُحتسب في المعدل`;
     } else {
       statusBadge = '<span class="badge fail">راسب</span>';
-      summaryText = `العلامة: <strong>${item.finalMark}</strong> (${item.gradeInfo.letter} | ${item.gradeInfo.gpa4.toFixed(2)})`;
+      summaryText = `العلامة: <strong>${item.finalMark}</strong> (${item.gradeInfo.letter}) — لا تُحتسب في المعدل`;
     }
   }
 
@@ -896,7 +943,7 @@ function refreshCourseResults() {
   bindGraceSelectionEvents(container);
 }
 
-function renderGpaSummary({ chosenGraceItems, hasOverflow, remainingGrace, termGpa, totalHours, cumulativeGpa, totalCumulativeHours, validationErrors }) {
+function renderGpaSummary({ chosenGraceItems, hasOverflow, remainingGrace, termGpa, totalHours, failedHours, failedCount, cumulativeGpa, totalCumulativeHours, validationErrors }) {
   const summaryEl = document.getElementById('gpaSummary');
   const isAr = currentLanguage === 'ar';
 
@@ -942,18 +989,30 @@ function renderGpaSummary({ chosenGraceItems, hasOverflow, remainingGrace, termG
   const progressFill = document.getElementById('gpaProgressFill');
   const progressValue = document.getElementById('gpaProgressValue');
   document.getElementById('copySummaryStatus').textContent = '';
-  const progressPercent = termGpa === null ? 0 : Math.min(100, Math.max(0, termGpa / 4 * 100));
+
+  // المؤشر يعتمد على المعدل الفصلي المحتسب (المواد الناجحة فقط) بعد تقريبه إلى خانتين،
+  // فيتطابق مع الرقم المعروض. إن لم يوجد معدل (لا مواد ناجحة أو بيانات غير مكتملة) يعود المؤشر للحالة المحايدة.
+  const hasTermGpa = termGpa !== null;
+  const progressPercent = hasTermGpa ? Math.min(100, Math.max(0, gpaToPercent(termGpa))) : 0;
+  const progressRounded = Math.round(progressPercent);
 
   progressFill.style.width = `${progressPercent}%`;
-  progressValue.textContent = termGpa === null ? '—' : `${progressPercent.toFixed(0)}%`;
-  progressTrack.dataset.level = termGpa === null
+  progressValue.textContent = hasTermGpa ? `${progressRounded}%` : '—';
+  progressTrack.dataset.level = !hasTermGpa
     ? 'neutral'
     : (termGpa >= 3 ? 'high' : (termGpa >= 2 ? 'medium' : 'low'));
-  progressTrack.setAttribute('aria-valuenow', progressPercent.toFixed(0));
+  progressTrack.setAttribute('aria-valuenow', String(progressRounded));
   progressTrack.setAttribute(
     'aria-valuetext',
-    termGpa === null ? translate('لا توجد نتيجة للمعدل الفصلي') : `${termGpa.toFixed(2)} ${translate('من 4')}`
+    hasTermGpa ? `${termGpa.toFixed(2)} ${translate('من 4')}` : translate('لا توجد نتيجة للمعدل الفصلي')
   );
+
+  // تنبيه توضيحي: المواد الراسبة غير محتسبة في المعدل ولا في الساعات التراكمية
+  const failedNoteHtml = failedCount > 0
+    ? `<div style="margin-top:10px; font-size:0.85rem; opacity:0.85;">${isAr
+        ? `لا تُحتسب المواد الراسبة (${failedHours} ساعة) ضمن الساعات التراكمية ولا في حساب المعدل.`
+        : `Failed courses (${failedHours} hours) are not counted in cumulative hours or GPA.`}</div>`
+    : '';
 
   summaryEl.innerHTML = `
     ${bannerHtml}
@@ -978,12 +1037,13 @@ function renderGpaSummary({ chosenGraceItems, hasOverflow, remainingGrace, termG
           <strong>${cumText}${cumGrade ? ` (${cumGrade.letter})` : ''}</strong>
         </div>
       </div>
+      ${failedNoteHtml}
     </div>
   `;
 }
 
 function getGpaSummaryText() {
-  const { evaluated, termGpa, totalHours, cumulativeGpa, totalCumulativeHours, validationErrors } =
+  const { evaluated, termGpa, totalHours, failedHours, failedCount, cumulativeGpa, totalCumulativeHours, validationErrors } =
     computeSemesterResults();
   const lines = [translate('ملخص المعدل والعلامات')];
   const separator = currentLanguage === 'ar' ? '،' : ',';
@@ -995,16 +1055,22 @@ function getGpaSummaryText() {
     } else if (!item.valid) {
       lines.push(`${name}: ${translate('البيانات غير مكتملة')}`);
     } else {
+      const counted = isCountedCourse(item);
       const status = item.graceApplied
         ? translate('ناجح بعد تطبيق المساعدة')
         : translate(item.finalStatus === 'pass' ? 'ناجح' : 'راسب');
-      lines.push(
-        `${name}: ${item.finalMark}/100${separator} ${status}${separator} ${item.gradeInfo.letter}${separator} ${item.gradeInfo.gpa4.toFixed(2)}/4${separator} ${item.hours} ${translate('ساعة')}`
-      );
+      const parts = [`${item.finalMark}/100`, status, item.gradeInfo.letter];
+      if (counted) parts.push(`${item.gradeInfo.gpa4.toFixed(2)}/4`);
+      parts.push(`${item.hours} ${translate('ساعة')}`);
+      if (!counted) parts.push(translate('لا تُحتسب في المعدل'));
+      lines.push(`${name}: ${parts.join(`${separator} `)}`);
     }
   });
 
   lines.push(`${translate('ساعات الفصل')}: ${totalHours}`);
+  if (failedCount > 0) {
+    lines.push(`${translate('ساعات المواد الراسبة (غير محتسبة)')}: ${failedHours}`);
+  }
   lines.push(`${translate('المعدل الفصلي')}: ${termGpa === null ? translate('غير متاح') : `${termGpa.toFixed(2)} ${translate('من 4')}`}`);
   lines.push(`${translate('الساعات التراكمية')}: ${totalCumulativeHours ?? translate('غير متاحة')}`);
   lines.push(`${translate('المعدل التراكمي')}: ${cumulativeGpa === null ? translate('غير متاح') : `${cumulativeGpa.toFixed(2)} ${translate('من 4')}`}`);
